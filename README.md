@@ -10,7 +10,7 @@ Gemaakt om met zo min mogelijk tikken te werken:
 | Actie | Tikken |
 |---|---|
 | Voeding toevoegen (zelfde hoeveelheid als vorige keer) | 2 (*Voeding* → *Opslaan*) |
-| Voeding met andere hoeveelheid | 3 (*Voeding* → *120* → *Opslaan*) |
+| Voeding met andere hoeveelheid | 3 (*Voeding* → *135* → *Opslaan*) |
 | Plasluier | 2 (*Luier* → *Opslaan*) |
 | Poepluier + temperatuur | 4–5 (*Luier* → 💩 → *+* (start bij laatst gemeten temp.) → *Opslaan*) |
 

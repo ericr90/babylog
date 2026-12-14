@@ -238,8 +238,8 @@
   const fmtTemp = (t) => t == null ? "" : t.toFixed(1).replace(".", ",") + "°";
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  const FEED_CHIPS = [30, 60, 90, 120, 150, 180];
-  const state = { days: 7, data: null, lastAmount: 90, lastTemp: 36.8, edit: null };
+  const FEED_CHIPS = [65, 100, 135, 165, 200];
+  const state = { days: 7, data: null, lastAmount: 100, lastTemp: 36.8, edit: null };
 
   // ---------- API ----------
   async function api(method, url, body) {
@@ -360,7 +360,7 @@
   }));
 
   // Voeding
-  let amount = 90;
+  let amount = 100;
   function setAmount(v) {
     amount = Math.max(0, Math.min(1000, v));
     $("feedAmount").textContent = amount;
@@ -368,8 +368,8 @@
   }
   $("feedChips").innerHTML = FEED_CHIPS.map((v) => `<button type="button" class="chip" data-v="${v}">${v}</button>`).join("");
   $("feedChips").onclick = (e) => { const c = e.target.closest(".chip"); if (c) setAmount(+c.dataset.v); };
-  $("feedMinus").onclick = () => setAmount(amount - 10);
-  $("feedPlus").onclick = () => setAmount(amount + 10);
+  $("feedMinus").onclick = () => setAmount(amount - 5);
+  $("feedPlus").onclick = () => setAmount(amount + 5);
 
   function openFeed(item) {
     state.edit = item ? { kind: "feed", id: item.id } : null;
