@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f3ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16141f" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Babylog">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>Babylog</title>
+<style>
+  :root {
+    --bg: #f6f3ff; --card: #ffffff; --text: #1f1d2b; --muted: #6b6880; --line: #e7e3f3;
+    --feed: #3b82f6; --feed-soft: #e3edff; --diaper: #e0820b; --diaper-soft: #fff0dc;
+    --danger: #d43c3c; --ok: #1f9d55; --shadow: 0 1px 3px rgba(30,20,60,.08), 0 6px 20px rgba(30,20,60,.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #16141f; --card: #221f2e; --text: #f1eff8; --muted: #a29fb5; --line: #332f44;
+      --feed: #6aa3ff; --feed-soft: #22304d; --diaper: #f5a742; --diaper-soft: #3d2f1c;
+      --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { padding: env(safe-area-inset-top) 0 calc(110px + env(safe-area-inset-bottom)); }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+  main { max-width: 560px; margin: 0 auto; padding: 0 14px; }
+
+  header { display: flex; align-items: center; justify-content: space-between; padding: 14px 4px 10px; }
+  header h1 { font-size: 22px; margin: 0; }
+  .icon-btn { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; color: var(--muted); }
+
+  .status { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat { background: var(--card); border-radius: 16px; padding: 12px 14px; box-shadow: var(--shadow); text-align: left; }
+  .stat .lbl { font-size: 13px; color: var(--muted); }
+  .stat .big { font-size: 22px; font-weight: 700; margin: 2px 0; }
+  .stat .sub { font-size: 13px; color: var(--muted); }
+  .stat.feed .big { color: var(--feed); }
+  .stat.diaper .big { color: var(--diaper); }
+
+  .day { margin-top: 20px; }
+  .day-head { display: flex; justify-content: space-between; align-items: baseline; padding: 0 4px 6px; }
+  .day-head h2 { font-size: 16px; margin: 0; text-transform: capitalize; }
+  .day-head .tot { font-size: 13px; color: var(--muted); text-align: right; }
+  .list { background: var(--card); border-radius: 16px; box-shadow: var(--shadow); overflow: hidden; }
+  .row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 14px; text-align: left; border-top: 1px solid var(--line); }
+  .row:first-child { border-top: 0; }
+  .row:active { background: var(--line); }
+  .row .time { font-variant-numeric: tabular-nums; font-weight: 600; width: 46px; flex: none; }
+  .row .ico { width: 52px; white-space: nowrap; height: 34px; border-radius: 10px; display: grid; place-items: center; flex: none; font-size: 18px; }
+  .row.feed .ico { background: var(--feed-soft); }
+  .row.diaper .ico { background: var(--diaper-soft); font-size: 16px; }
+  .row .desc { flex: 1; min-width: 0; }
+  .row .desc .rnote { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .gap { font-size: 12px; color: var(--muted); flex: none; }
+  .empty { text-align: center; color: var(--muted); padding: 40px 20px; }
+  .more { display: block; margin: 18px auto 0; padding: 10px 18px; border-radius: 999px; background: var(--card); color: var(--muted); box-shadow: var(--shadow); }
+
+  .actions { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
+    background: linear-gradient(to top, var(--bg) 70%, transparent); display: flex; gap: 12px; justify-content: center; z-index: 5; }
+  .actions button { flex: 1; max-width: 270px; height: 64px; border-radius: 20px; font-size: 19px; font-weight: 700; color: #fff;
+    display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.18); }
+  .actions .feed { background: var(--feed); }
+  .actions .diaper { background: var(--diaper); }
+  .actions button:active { transform: scale(.97); }
+
+  /* Bottom sheet */
+  .backdrop { position: fixed; inset: 0; background: rgba(10,5,25,.45); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 10; }
+  .backdrop.open { opacity: 1; pointer-events: auto; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; max-width: 560px; margin: 0 auto; background: var(--card);
+    border-radius: 22px 22px 0 0; padding: 10px 18px calc(18px + env(safe-area-inset-bottom)); z-index: 11;
+    transform: translateY(105%); transition: transform .25s ease; max-height: 92vh; overflow-y: auto; }
+  .sheet.open { transform: translateY(0); }
+  .grip { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 10px; }
+  .sheet h3 { margin: 0 0 14px; font-size: 20px; display: flex; justify-content: space-between; align-items: center; }
+  .sheet h3 .close { font-size: 26px; color: var(--muted); width: 36px; height: 36px; }
+  .field { margin-bottom: 16px; }
+  .field > label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+
+  .stepper { display: flex; align-items: center; gap: 10px; }
+  .stepper button { width: 56px; height: 56px; border-radius: 16px; background: var(--bg); font-size: 26px; font-weight: 600; flex: none; }
+  .stepper button:active { background: var(--line); }
+  .stepper .val { flex: 1; text-align: center; font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .stepper input { flex: 1; min-width: 0; text-align: center; font: inherit; font-size: 30px; font-weight: 700; border: 2px solid var(--line);
+    border-radius: 16px; height: 56px; background: transparent; color: var(--text); }
+  .stepper input::placeholder { color: var(--muted); font-weight: 400; font-size: 20px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .chip { padding: 8px 14px; border-radius: 999px; background: var(--bg); font-weight: 600; font-size: 15px; }
+  .chip.on { background: var(--feed); color: #fff; }
+  .chip:active { background: var(--line); }
+
+  .toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .toggle { height: 68px; border-radius: 16px; background: var(--bg); font-size: 18px; font-weight: 700; border: 2px solid transparent;
+    display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .toggle.on { background: var(--diaper-soft); border-color: var(--diaper); color: var(--text); }
+
+  .timerow { display: flex; gap: 8px; align-items: center; }
+  .timerow input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 8px 10px; height: 46px; border-radius: 12px;
+    border: 2px solid var(--line); background: transparent; color: var(--text); }
+  .note { width: 100%; font: inherit; padding: 10px 12px; border-radius: 12px; border: 2px solid var(--line); background: transparent; color: var(--text); }
+
+  .save { width: 100%; height: 58px; border-radius: 16px; color: #fff; font-size: 19px; font-weight: 700; margin-top: 4px; }
+  .save.feed { background: var(--feed); }
+  .save.diaper { background: var(--diaper); }
+  .save:disabled { opacity: .5; }
+  .del { width: 100%; height: 48px; margin-top: 10px; color: var(--danger); font-weight: 600; border-radius: 14px; }
+  .err { color: var(--danger); font-size: 14px; min-height: 0; margin: -6px 0 10px; }
+
+  .toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); opacity: 0;
+    background: #2a2540; color: #fff; padding: 12px 16px; border-radius: 14px; display: flex; gap: 16px; align-items: center;
+    transition: all .2s; z-index: 20; pointer-events: none; white-space: nowrap; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+  .toast button { color: #b9c9ff; font-weight: 700; }
+
+  .menu { position: absolute; right: 14px; top: 56px; background: var(--card); border-radius: 14px; box-shadow: 0 8px 30px rgba(0,0,0,.2);
+    padding: 6px; display: none; z-index: 9; min-width: 200px; }
+  .menu.open { display: block; }
+  .menu a, .menu button { display: block; width: 100%; text-align: left; padding: 12px 14px; color: var(--text); text-decoration: none; border-radius: 10px; }
+  .menu a:active, .menu button:active { background: var(--bg); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1 id="title">Babylog</h1>
+    <button class="icon-btn" id="menuBtn" aria-label="Menu">⋯</button>
+  </header>
+  <div class="menu" id="menu">
+    <a href="/api/export.csv">⬇️ Exporteer naar CSV (Excel)</a>
+    <button id="refreshBtn">🔄 Vernieuwen</button>
+  </div>
+
+  <section class="status">
+    <button class="stat feed" id="statFeed">
+      <div class="lbl">🍼 Laatste voeding</div>
+      <div class="big" id="feedAgo">–</div>
+      <div class="sub" id="feedSub">&nbsp;</div>
+    </button>
+    <button class="stat diaper" id="statDiaper">
+      <div class="lbl">🧷 Laatste luier</div>
+      <div class="big" id="diaperAgo">–</div>
+      <div class="sub" id="diaperSub">&nbsp;</div>
+    </button>
+  </section>
+
+  <section id="timeline"></section>
+  <button class="more" id="moreBtn" hidden>Oudere dagen laden</button>
+</main>
+
+<div class="actions">
+  <button class="feed" id="addFeed">🍼 Voeding</button>
+  <button class="diaper" id="addDiaper">🧷 Luier</button>
+</div>
+
+<div class="backdrop" id="backdrop"></div>
+
+<!-- Voeding -->
+<div class="sheet" id="feedSheet" role="dialog" aria-modal="true">
+  <div class="grip"></div>
+  <h3><span id="feedTitle">Voeding</span><button class="close" data-close>×</button></h3>
+  <div class="field">
+    <label>Hoeveelheid</label>
+    <div class="stepper">
+      <button type="button" id="feedMinus">−</button>
+      <div class="val"><span id="feedAmount">90</span> ml</div>
+      <button type="button" id="feedPlus">+</button>
+    </div>
+    <div class="chips" id="feedChips"></div>
+  </div>
+  <div class="field">
+    <label>Tijdstip</label>
+    <div class="timerow">
+      <input type="datetime-local" id="feedTs">
+      <button type="button" class="chip" data-now="feedTs">Nu</button>
+      <button type="button" class="chip" data-shift="feedTs">−15m</button>
+    </div>
+  </div>
+  <div class="field">
+    <input class="note" id="feedNote" placeholder="Opmerking (optioneel)" maxlength="500">
+  </div>
+  <div class="err" id="feedErr"></div>
+  <button class="save feed" id="feedSave">Opslaan</button>
+  <button class="del" id="feedDel" hidden>Verwijderen</button>
+</div>
+
+<!-- Luier -->
+<div class="sheet" id="diaperSheet" role="dialog" aria-modal="true">
+  <div class="grip"></div>
+  <h3><span id="diaperTitle">Luier</span><button class="close" data-close>×</button></h3>
+  <div class="field">
+    <label>Inhoud</label>
+    <div class="toggles">
+      <button type="button" class="toggle" id="tWet">💧 Plas</button>
+      <button type="button" class="toggle" id="tDirty">💩 Poep</button>
+    </div>
+  </div>
+  <div class="field">
+    <label>Temperatuur (°C)</label>
+    <div class="stepper">
+      <button type="button" id="tempMinus">−</button>
+      <input id="diaperTemp" inputmode="decimal" placeholder="niet gemeten" autocomplete="off">
+      <button type="button" id="tempPlus">+</button>
+    </div>
+    <div class="chips"><button type="button" class="chip" id="tempClear">Niet gemeten</button></div>
+  </div>
+  <div class="field">
+    <label>Tijdstip</label>
+    <div class="timerow">
+      <input type="datetime-local" id="diaperTs">
+      <button type="button" class="chip" data-now="diaperTs">Nu</button>
+      <button type="button" class="chip" data-shift="diaperTs">−15m</button>
+    </div>
+  </div>
+  <div class="field">
+    <input class="note" id="diaperNote" placeholder="Opmerking (optioneel)" maxlength="500">
+  </div>
+  <div class="err" id="diaperErr"></div>
+  <button class="save diaper" id="diaperSave">Opslaan</button>
+  <button class="del" id="diaperDel" hidden>Verwijderen</button>
+</div>
+
+<div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo">Ongedaan maken</button></div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const pad = (n) => String(n).padStart(2, "0");
+  const toInput = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const parseTs = (ts) => { const [d, t] = ts.split("T"); const [y, m, day] = d.split("-").map(Number); const [h, mi] = t.split(":").map(Number); return new Date(y, m - 1, day, h, mi); };
+  const fmtTemp = (t) => t == null ? "" : t.toFixed(1).replace(".", ",") + "°";
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  const FEED_CHIPS = [30, 60, 90, 120, 150, 180];
+  const state = { days: 7, data: null, lastAmount: 90, lastTemp: 36.8, edit: null };
+
+  // ---------- API ----------
+  async function api(method, url, body) {
+    const res = await fetch(url, { method, headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.error || `Fout (${res.status})`);
+    return json;
+  }
+
+  function sinceStr() {
+    const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (state.days - 1));
+    return toInput(d);
+  }
+
+  async function load() {
+    try {
+      state.data = await api("GET", "/api/entries?since=" + encodeURIComponent(sinceStr()));
+      if (state.data.last_feed) state.lastAmount = state.data.last_feed.amount_ml;
+      const withTemp = state.data.diapers.find((d) => d.temp_c != null);
+      if (withTemp) state.lastTemp = withTemp.temp_c;
+      render();
+    } catch (e) { console.error(e); }
+  }
+
+  // ---------- Render ----------
+  function ago(ts) {
+    const mins = Math.max(0, Math.round((Date.now() - parseTs(ts).getTime()) / 60000));
+    if (mins < 1) return "zojuist";
+    if (mins < 60) return `${mins} min`;
+    const h = Math.floor(mins / 60), m = mins % 60;
+    if (h < 48) return `${h}u ${pad(m)}m`;
+    return `${Math.floor(h / 24)} dagen`;
+  }
+  const diaperText = (d) => [d.wet ? "plas" : "", d.dirty ? "poep" : ""].filter(Boolean).join(" + ") || "droog";
+
+  function renderStatus() {
+    const { last_feed: f, last_diaper: d } = state.data;
+    $("feedAgo").textContent = f ? ago(f.ts) : "–";
+    $("feedSub").textContent = f ? `${f.ts.slice(11)} · ${f.amount_ml} ml` : "nog niets";
+    $("diaperAgo").textContent = d ? ago(d.ts) : "–";
+    $("diaperSub").textContent = d ? `${d.ts.slice(11)} · ${diaperText(d)}${d.temp_c != null ? " · " + fmtTemp(d.temp_c) : ""}` : "nog niets";
+  }
+
+  function dayLabel(key) {
+    const today = toInput(new Date()).slice(0, 10);
+    const y = new Date(); y.setDate(y.getDate() - 1);
+    if (key === today) return "Vandaag";
+    if (key === toInput(y).slice(0, 10)) return "Gisteren";
+    return parseTs(key + "T00:00").toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long" });
+  }
+
+  function render() {
+    renderStatus();
+    const items = [
+      ...state.data.feeds.map((f) => ({ ...f, kind: "feed" })),
+      ...state.data.diapers.map((d) => ({ ...d, kind: "diaper" })),
+    ].sort((a, b) => (a.ts < b.ts ? 1 : a.ts > b.ts ? -1 : b.id - a.id));
+
+    const tl = $("timeline");
+    if (!items.length) {
+      tl.innerHTML = `<div class="empty">Nog geen registraties.<br>Tik op <b>Voeding</b> of <b>Luier</b> om te beginnen.</div>`;
+    } else {
+      const groups = new Map();
+      for (const it of items) { const k = it.ts.slice(0, 10); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(it); }
+      // tijd tussen voedingen
+      const feedsAsc = items.filter((i) => i.kind === "feed").slice().reverse();
+      const gapById = {};
+      for (let i = 1; i < feedsAsc.length; i++) {
+        const mins = Math.round((parseTs(feedsAsc[i].ts) - parseTs(feedsAsc[i - 1].ts)) / 60000);
+        if (mins >= 0 && mins < 24 * 60) gapById[feedsAsc[i].id] = `+${Math.floor(mins / 60)}u${pad(mins % 60)}`;
+      }
+      let html = "";
+      for (const [key, list] of groups) {
+        const feeds = list.filter((i) => i.kind === "feed");
+        const ml = feeds.reduce((s, f) => s + f.amount_ml, 0);
+        const wet = list.filter((i) => i.kind === "diaper" && i.wet).length;
+        const dirty = list.filter((i) => i.kind === "diaper" && i.dirty).length;
+        html += `<div class="day"><div class="day-head"><h2>${dayLabel(key)}</h2>
+          <div class="tot"><b>${ml} ml</b> in ${feeds.length}× · 💧${wet} · 💩${dirty}</div></div><div class="list">`;
+        for (const it of list) {
+          const time = it.ts.slice(11);
+          if (it.kind === "feed") {
+            html += `<button class="row feed" data-kind="feed" data-id="${it.id}"><span class="time">${time}</span><span class="ico">🍼</span>
+              <span class="desc"><b>${it.amount_ml} ml</b>${it.note ? `<div class="rnote">${esc(it.note)}</div>` : ""}</span>
+              <span class="gap">${gapById[it.id] || ""}</span></button>`;
+          } else {
+            const icons = (it.wet ? "💧" : "") + (it.dirty ? "💩" : "") || "🧷";
+            html += `<button class="row diaper" data-kind="diaper" data-id="${it.id}"><span class="time">${time}</span><span class="ico">${icons}</span>
+              <span class="desc">${diaperText(it)}${it.temp_c != null ? ` · <b>${fmtTemp(it.temp_c)}</b>` : ""}${it.note ? `<div class="rnote">${esc(it.note)}</div>` : ""}</span></button>`;
+          }
+        }
+        html += `</div></div>`;
+      }
+      tl.innerHTML = html;
+    }
+    const oldest = state.data.oldest;
+    $("moreBtn").hidden = !(oldest && oldest < sinceStr());
+  }
+
+  // ---------- Sheets ----------
+  let openSheet = null;
+  function show(sheet) {
+    openSheet = sheet;
+    $("backdrop").classList.add("open"); sheet.classList.add("open");
+  }
+  function hide() {
+    if (!openSheet) return;
+    document.activeElement && document.activeElement.blur();
+    openSheet.classList.remove("open"); $("backdrop").classList.remove("open");
+    openSheet = null; state.edit = null;
+  }
+  $("backdrop").onclick = hide;
+  document.querySelectorAll("[data-close]").forEach((b) => (b.onclick = hide));
+  document.querySelectorAll("[data-now]").forEach((b) => (b.onclick = () => ($(b.dataset.now).value = toInput(new Date()))));
+  document.querySelectorAll("[data-shift]").forEach((b) => (b.onclick = () => {
+    const inp = $(b.dataset.shift); const d = inp.value ? parseTs(inp.value) : new Date();
+    d.setMinutes(d.getMinutes() - 15); inp.value = toInput(d);
+  }));
+
+  // Voeding
+  let amount = 90;
+  function setAmount(v) {
+    amount = Math.max(0, Math.min(1000, v));
+    $("feedAmount").textContent = amount;
+    document.querySelectorAll("#feedChips .chip").forEach((c) => c.classList.toggle("on", +c.dataset.v === amount));
+  }
+  $("feedChips").innerHTML = FEED_CHIPS.map((v) => `<button type="button" class="chip" data-v="${v}">${v}</button>`).join("");
+  $("feedChips").onclick = (e) => { const c = e.target.closest(".chip"); if (c) setAmount(+c.dataset.v); };
+  $("feedMinus").onclick = () => setAmount(amount - 10);
+  $("feedPlus").onclick = () => setAmount(amount + 10);
+
+  function openFeed(item) {
+    state.edit = item ? { kind: "feed", id: item.id } : null;
+    $("feedTitle").textContent = item ? "Voeding bewerken" : "Voeding";
+    setAmount(item ? item.amount_ml : state.lastAmount);
+    $("feedTs").value = item ? item.ts : toInput(new Date());
+    $("feedNote").value = item ? item.note : "";
+    $("feedErr").textContent = "";
+    $("feedDel").hidden = !item;
+    show($("feedSheet"));
+  }
+
+  // Luier
+  const toggles = { wet: $("tWet"), dirty: $("tDirty") };
+  Object.values(toggles).forEach((t) => (t.onclick = () => t.classList.toggle("on")));
+  function readTemp() {
+    const v = $("diaperTemp").value.trim().replace(",", ".");
+    return v === "" ? null : Number(v);
+  }
+  function stepTemp(delta) {
+    const cur = readTemp();
+    const base = cur == null || isNaN(cur) ? state.lastTemp : cur + delta;
+    $("diaperTemp").value = (Math.round(base * 10) / 10).toFixed(1).replace(".", ",");
+  }
+  $("tempMinus").onclick = () => stepTemp(-0.1);
+  $("tempPlus").onclick = () => stepTemp(0.1);
+  $("tempClear").onclick = () => ($("diaperTemp").value = "");
+
+  function openDiaper(item) {
+    state.edit = item ? { kind: "diaper", id: item.id } : null;
+    $("diaperTitle").textContent = item ? "Luier bewerken" : "Luier";
+    toggles.wet.classList.toggle("on", item ? !!item.wet : true);
+    toggles.dirty.classList.toggle("on", item ? !!item.dirty : false);
+    $("diaperTemp").value = item && item.temp_c != null ? item.temp_c.toFixed(1).replace(".", ",") : "";
+    $("diaperTs").value = item ? item.ts : toInput(new Date());
+    $("diaperNote").value = item ? item.note : "";
+    $("diaperErr").textContent = "";
+    $("diaperDel").hidden = !item;
+    show($("diaperSheet"));
+  }
+
+  // ---------- Opslaan / verwijderen ----------
+  async function save(kind) {
+    const btn = $(kind + "Save"), err = $(kind + "Err");
+    const payload = kind === "feed"
+      ? { ts: $("feedTs").value, amount_ml: amount, note: $("feedNote").value.trim() }
+      : { ts: $("diaperTs").value, wet: toggles.wet.classList.contains("on"), dirty: toggles.dirty.classList.contains("on"),
+          temp_c: readTemp(), note: $("diaperNote").value.trim() };
+    if (!payload.ts) { err.textContent = "Vul een tijdstip in"; return; }
+    if (kind === "diaper" && payload.temp_c != null && isNaN(payload.temp_c)) { err.textContent = "Ongeldige temperatuur"; return; }
+    btn.disabled = true;
+    const path = kind === "feed" ? "feeds" : "diapers";
+    const editing = state.edit;
+    try {
+      const res = editing ? await api("PUT", `/api/${path}/${editing.id}`, payload) : await api("POST", `/api/${path}`, payload);
+      hide();
+      toast(editing ? "Bijgewerkt ✓" : "Opgeslagen ✓", editing ? null : () => api("DELETE", `/api/${path}/${res.id}`).then(load));
+      load();
+    } catch (e) { err.textContent = e.message; }
+    finally { btn.disabled = false; }
+  }
+  $("feedSave").onclick = () => save("feed");
+  $("diaperSave").onclick = () => save("diaper");
+
+  async function del(kind) {
+    if (!state.edit || !confirm("Deze registratie verwijderen?")) return;
+    const path = kind === "feed" ? "feeds" : "diapers";
+    try { await api("DELETE", `/api/${path}/${state.edit.id}`); hide(); toast("Verwijderd"); load(); }
+    catch (e) { $(kind + "Err").textContent = e.message; }
+  }
+  $("feedDel").onclick = () => del("feed");
+  $("diaperDel").onclick = () => del("diaper");
+
+  // ---------- Toast ----------
+  let toastTimer;
+  function toast(msg, undo) {
+    $("toastMsg").textContent = msg;
+    $("toastUndo").hidden = !undo;
+    $("toastUndo").onclick = () => { $("toast").classList.remove("show"); undo && undo(); };
+    $("toast").classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => $("toast").classList.remove("show"), 4500);
+  }
+
+  // ---------- Events ----------
+  $("addFeed").onclick = () => openFeed(null);
+  $("addDiaper").onclick = () => openDiaper(null);
+  $("statFeed").onclick = () => state.data && state.data.last_feed && openFeed(state.data.last_feed);
+  $("statDiaper").onclick = () => state.data && state.data.last_diaper && openDiaper(state.data.last_diaper);
+  $("timeline").onclick = (e) => {
+    const row = e.target.closest(".row"); if (!row) return;
+    const list = row.dataset.kind === "feed" ? state.data.feeds : state.data.diapers;
+    const item = list.find((x) => x.id === +row.dataset.id);
+    if (item) row.dataset.kind === "feed" ? openFeed(item) : openDiaper(item);
+  };
+  $("moreBtn").onclick = () => { state.days += 7; load(); };
+  $("menuBtn").onclick = (e) => { e.stopPropagation(); $("menu").classList.toggle("open"); };
+  document.addEventListener("click", () => $("menu").classList.remove("open"));
+  $("refreshBtn").onclick = load;
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") hide(); });
+  setInterval(() => { if (!document.hidden && !openSheet) load(); }, 60000);
+  setInterval(() => { if (state.data) renderStatus(); }, 20000);
+
+  api("GET", "/api/config").then((c) => {
+    if (c.baby_name) { $("title").textContent = c.baby_name; document.title = c.baby_name + " · Babylog"; }
+  }).catch(() => {});
+  load();
+})();
+</script>
+</body>
+</html>

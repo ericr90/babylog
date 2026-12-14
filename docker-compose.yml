@@ -1,0 +1,19 @@
+services:
+  babylog:
+    # Kant-en-klaar image uit GitHub Container Registry (zie README).
+    # Vervang OWNER door je GitHub-gebruikersnaam (in kleine letters).
+    image: ghcr.io/OWNER/babylog:latest
+    # Of bouw lokaal op de NAS uit deze repo: zet 'image' in commentaar en gebruik:
+    # build: .
+    container_name: babylog
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./data:/data
+    environment:
+      - BABY_NAME=Baby
+      - TZ=Europe/Amsterdam
+      # Optioneel: wachtwoord instellen (aanrader als de app buiten je thuisnetwerk bereikbaar is)
+      # - AUTH_USER=ouders
+      # - AUTH_PASSWORD=kies-een-sterk-wachtwoord
