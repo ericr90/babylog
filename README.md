@@ -3,7 +3,7 @@
 Eenvoudige web-app voor de telefoon om bij te houden:
 
 - **Voedingen**: hoeveel ml, met datum en tijd
-- **Luiers**: plas en/of poep, temperatuur (optioneel), met datum en tijd
+- **Luiers**: plas (💧) en/of poep (💩), temperatuur (optioneel), met datum en tijd
 
 Gemaakt om met zo min mogelijk tikken te werken:
 
@@ -12,7 +12,7 @@ Gemaakt om met zo min mogelijk tikken te werken:
 | Voeding toevoegen (zelfde hoeveelheid als vorige keer) | 2 (*Voeding* → *Opslaan*) |
 | Voeding met andere hoeveelheid | 3 (*Voeding* → *120* → *Opslaan*) |
 | Plasluier | 2 (*Luier* → *Opslaan*) |
-| Poepluier + temperatuur | 4–5 (*Luier* → *Poep* → *+* (start bij laatst gemeten temp.) → *Opslaan*) |
+| Poepluier + temperatuur | 4–5 (*Luier* → 💩 → *+* (start bij laatst gemeten temp.) → *Opslaan*) |
 
 Verder:
 - Datum en tijd staan standaard op **nu**, met snelknoppen *Nu* en *−15m* voor wat je achteraf invoert.

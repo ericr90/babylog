@@ -97,9 +97,10 @@
   .chip:active { background: var(--line); }
 
   .toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .toggle { height: 68px; border-radius: 16px; background: var(--bg); font-size: 18px; font-weight: 700; border: 2px solid transparent;
+  .toggle { height: 76px; border-radius: 16px; background: var(--bg); font-size: 38px; font-weight: 700; border: 2px solid transparent;
     display: flex; align-items: center; justify-content: center; gap: 8px; }
   .toggle.on { background: var(--diaper-soft); border-color: var(--diaper); color: var(--text); }
+  .toggle:not(.on) { filter: grayscale(1); opacity: .45; }
 
   .timerow { display: flex; gap: 8px; align-items: center; }
   .timerow input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 8px 10px; height: 46px; border-radius: 12px;
@@ -197,8 +198,8 @@
   <div class="field">
     <label>Inhoud</label>
     <div class="toggles">
-      <button type="button" class="toggle" id="tWet">💧 Plas</button>
-      <button type="button" class="toggle" id="tDirty">💩 Poep</button>
+      <button type="button" class="toggle" id="tWet" aria-label="Plas">💧</button>
+      <button type="button" class="toggle" id="tDirty" aria-label="Poep">💩</button>
     </div>
   </div>
   <div class="field">
@@ -272,7 +273,7 @@
     if (h < 48) return `${h}u ${pad(m)}m`;
     return `${Math.floor(h / 24)} dagen`;
   }
-  const diaperText = (d) => [d.wet ? "plas" : "", d.dirty ? "poep" : ""].filter(Boolean).join(" + ") || "droog";
+  const diaperText = (d) => (d.wet ? "💧" : "") + (d.dirty ? "💩" : "") || "🧷";
 
   function renderStatus() {
     const { last_feed: f, last_diaper: d } = state.data;
@@ -327,7 +328,7 @@
           } else {
             const icons = (it.wet ? "💧" : "") + (it.dirty ? "💩" : "") || "🧷";
             html += `<button class="row diaper" data-kind="diaper" data-id="${it.id}"><span class="time">${time}</span><span class="ico">${icons}</span>
-              <span class="desc">${diaperText(it)}${it.temp_c != null ? ` · <b>${fmtTemp(it.temp_c)}</b>` : ""}${it.note ? `<div class="rnote">${esc(it.note)}</div>` : ""}</span></button>`;
+              <span class="desc">${it.temp_c != null ? `🌡️ <b>${fmtTemp(it.temp_c)}</b>` : ""}${it.note ? `<div class="rnote">${esc(it.note)}</div>` : ""}</span></button>`;
           }
         }
         html += `</div></div>`;

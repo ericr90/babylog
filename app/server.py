@@ -109,7 +109,7 @@ def clean_diaper(data):
         if not 30.0 <= temp <= 45.0:
             raise ValidationError("Temperatuur moet tussen 30 en 45 °C liggen")
     if not wet and not dirty and temp is None:
-        raise ValidationError("Kies plas, poep of vul een temperatuur in")
+        raise ValidationError("Kies 💧 en/of 💩, of vul een temperatuur in")
     note = str(data.get("note") or "")[:500]
     return {"ts": ts, "wet": wet, "dirty": dirty, "temp_c": temp, "note": note}
 
