@@ -59,8 +59,8 @@ docker compose up -d
 Open daarna op je telefoon `http://<ip-van-nas>:8080` en kies **Zet op beginscherm**
 (iPhone: deelknop in Safari; Android: menu in Chrome).
 
-> Melding *permission denied* op `/data`? De container draait als gebruiker met UID 1000. Geef die
-> schrijfrechten: `sudo chown -R 1000:1000 ./data`, of voeg in de compose `user: "0:0"` toe.
+> De container maakt de map `./data` zelf schrijfbaar. Lukt dat niet (bv. op een netwerkshare), dan
+> draait de app als root en staat er een melding in de log.
 
 ### Alternatief: bouwen op de NAS zelf
 

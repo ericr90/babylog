@@ -299,7 +299,12 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    init_db()
+    try:
+        init_db()
+    except (OSError, sqlite3.Error) as e:
+        print("FOUT: kan database %s niet openen/aanmaken: %s" % (DB_PATH, e), flush=True)
+        print("Controleer of de map schrijfbaar is (zie README, 'permission denied').", flush=True)
+        raise SystemExit(1)
     httpd = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
     print("Babylog draait op poort %d (database: %s)" % (PORT, DB_PATH), flush=True)
     try:
