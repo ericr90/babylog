@@ -1,8 +1,7 @@
 services:
   babylog:
     # Kant-en-klaar image uit GitHub Container Registry (zie README).
-    # Vervang OWNER door je GitHub-gebruikersnaam (in kleine letters).
-    image: ghcr.io/OWNER/babylog:latest
+    image: ghcr.io/ericr90/babylog:latest
     # Of bouw lokaal op de NAS uit deze repo: zet 'image' in commentaar en gebruik:
     # build: .
     container_name: babylog
