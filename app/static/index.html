@@ -16,13 +16,13 @@
 <style>
   :root {
     --bg: #f6f3ff; --card: #ffffff; --text: #1f1d2b; --muted: #6b6880; --line: #e7e3f3;
-    --feed: #3b82f6; --feed-soft: #e3edff; --diaper: #e0820b; --diaper-soft: #fff0dc;
+    --feed: #3b82f6; --feed-soft: #e3edff; --diaper: #e0820b; --diaper-soft: #fff0dc; --baby-soft: #fde4ef; --baby-ring: #f5b3cf;
     --danger: #d43c3c; --ok: #1f9d55; --shadow: 0 1px 3px rgba(30,20,60,.08), 0 6px 20px rgba(30,20,60,.06);
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --bg: #16141f; --card: #221f2e; --text: #f1eff8; --muted: #a29fb5; --line: #332f44;
-      --feed: #6aa3ff; --feed-soft: #22304d; --diaper: #f5a742; --diaper-soft: #3d2f1c;
+      --feed: #6aa3ff; --feed-soft: #22304d; --diaper: #f5a742; --diaper-soft: #3d2f1c; --baby-soft: #46283a; --baby-ring: #8a4a6c;
       --shadow: none;
     }
   }
@@ -35,6 +35,9 @@
 
   header { display: flex; align-items: center; justify-content: space-between; padding: 14px 4px 10px; }
   header h1 { font-size: 22px; margin: 0; }
+  .profile { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .avatar { width: 48px; height: 48px; border-radius: 50%; flex: none; display: grid; place-items: center; font-size: 28px;
+    background: var(--baby-soft); border: 2px solid var(--card); box-shadow: var(--shadow), 0 0 0 2px var(--baby-ring); }
   .icon-btn { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; color: var(--muted); }
 
   .status { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -130,7 +133,7 @@
 <body>
 <main>
   <header>
-    <h1 id="title">Babylog</h1>
+    <div class="profile"><div class="avatar" aria-hidden="true">👶</div><h1 id="title">Babylog</h1></div>
     <button class="icon-btn" id="menuBtn" aria-label="Menu">⋯</button>
   </header>
   <div class="menu" id="menu">
