@@ -72,6 +72,10 @@ def init_db():
             CREATE INDEX IF NOT EXISTS idx_diapers_ts ON diapers(ts);
             """
         )
+        # Migratie: kolom voor vitamine D toevoegen aan bestaande databases
+        cols = [r[1] for r in conn.execute("PRAGMA table_info(feeds)")]
+        if "vitamin_d" not in cols:
+            conn.execute("ALTER TABLE feeds ADD COLUMN vitamin_d INTEGER NOT NULL DEFAULT 0")
 
 
 class ValidationError(Exception):
@@ -88,8 +92,9 @@ def clean_feed(data):
         raise ValidationError("Ongeldige hoeveelheid")
     if not 0 <= amount <= 1000:
         raise ValidationError("Hoeveelheid moet tussen 0 en 1000 ml liggen")
+    vitamin_d = 1 if data.get("vitamin_d") else 0
     note = str(data.get("note") or "")[:500]
-    return {"ts": ts, "amount_ml": amount, "note": note}
+    return {"ts": ts, "amount_ml": amount, "vitamin_d": vitamin_d, "note": note}
 
 
 def clean_diaper(data):
@@ -116,7 +121,7 @@ def clean_diaper(data):
 
 CLEANERS = {"feeds": clean_feed, "diapers": clean_diaper}
 COLUMNS = {
-    "feeds": ["ts", "amount_ml", "note"],
+    "feeds": ["ts", "amount_ml", "vitamin_d", "note"],
     "diapers": ["ts", "wet", "dirty", "temp_c", "note"],
 }
 
@@ -194,11 +199,11 @@ class Handler(BaseHTTPRequestHandler):
             since = (qs.get("since") or [""])[0]
             with db() as conn:
                 feeds = [dict(r) for r in conn.execute(
-                    "SELECT id, ts, amount_ml, note FROM feeds WHERE ts >= ? ORDER BY ts DESC, id DESC", (since,))]
+                    "SELECT id, ts, amount_ml, vitamin_d, note FROM feeds WHERE ts >= ? ORDER BY ts DESC, id DESC", (since,))]
                 diapers = [dict(r) for r in conn.execute(
                     "SELECT id, ts, wet, dirty, temp_c, note FROM diapers WHERE ts >= ? ORDER BY ts DESC, id DESC", (since,))]
                 last_feed = conn.execute(
-                    "SELECT id, ts, amount_ml, note FROM feeds ORDER BY ts DESC, id DESC LIMIT 1").fetchone()
+                    "SELECT id, ts, amount_ml, vitamin_d, note FROM feeds ORDER BY ts DESC, id DESC LIMIT 1").fetchone()
                 last_diaper = conn.execute(
                     "SELECT id, ts, wet, dirty, temp_c, note FROM diapers ORDER BY ts DESC, id DESC LIMIT 1").fetchone()
                 oldest = conn.execute(
@@ -270,14 +275,15 @@ class Handler(BaseHTTPRequestHandler):
     def _export_csv(self):
         out = io.StringIO()
         w = csv.writer(out, delimiter=";")
-        w.writerow(["datum", "tijd", "soort", "ml", "plas", "poep", "temperatuur_c", "opmerking"])
+        w.writerow(["datum", "tijd", "soort", "ml", "vitamine_d", "plas", "poep", "temperatuur_c", "opmerking"])
         with db() as conn:
             rows = []
-            for r in conn.execute("SELECT ts, amount_ml, note FROM feeds"):
-                rows.append((r["ts"], "voeding", r["amount_ml"], "", "", "", r["note"]))
+            for r in conn.execute("SELECT ts, amount_ml, vitamin_d, note FROM feeds"):
+                rows.append((r["ts"], "voeding", r["amount_ml"], "ja" if r["vitamin_d"] else "nee",
+                             "", "", "", r["note"]))
             for r in conn.execute("SELECT ts, wet, dirty, temp_c, note FROM diapers"):
                 temp = "" if r["temp_c"] is None else str(r["temp_c"]).replace(".", ",")
-                rows.append((r["ts"], "luier", "", "ja" if r["wet"] else "nee",
+                rows.append((r["ts"], "luier", "", "", "ja" if r["wet"] else "nee",
                              "ja" if r["dirty"] else "nee", temp, r["note"]))
         for r in sorted(rows, key=lambda x: x[0]):
             d, t = r[0].split("T")

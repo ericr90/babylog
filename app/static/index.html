@@ -16,13 +16,13 @@
 <style>
   :root {
     --bg: #f6f3ff; --card: #ffffff; --text: #1f1d2b; --muted: #6b6880; --line: #e7e3f3;
-    --feed: #3b82f6; --feed-soft: #e3edff; --diaper: #e0820b; --diaper-soft: #fff0dc; --baby-soft: #fde4ef; --baby-ring: #f5b3cf;
+    --feed: #3b82f6; --feed-soft: #e3edff; --diaper: #e0820b; --diaper-soft: #fff0dc; --baby-soft: #fde4ef; --baby-ring: #f5b3cf; --vit: #d9a400; --vit-soft: #fff6d1;
     --danger: #d43c3c; --ok: #1f9d55; --shadow: 0 1px 3px rgba(30,20,60,.08), 0 6px 20px rgba(30,20,60,.06);
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --bg: #16141f; --card: #221f2e; --text: #f1eff8; --muted: #a29fb5; --line: #332f44;
-      --feed: #6aa3ff; --feed-soft: #22304d; --diaper: #f5a742; --diaper-soft: #3d2f1c; --baby-soft: #46283a; --baby-ring: #8a4a6c;
+      --feed: #6aa3ff; --feed-soft: #22304d; --diaper: #f5a742; --diaper-soft: #3d2f1c; --baby-soft: #46283a; --baby-ring: #8a4a6c; --vit: #f2c94c; --vit-soft: #3a3318;
       --shadow: none;
     }
   }
@@ -104,6 +104,24 @@
     display: flex; align-items: center; justify-content: center; gap: 8px; }
   .toggle.on { background: var(--diaper-soft); border-color: var(--diaper); color: var(--text); }
   .toggle:not(.on) { filter: grayscale(1); opacity: .45; }
+  .vit { width: 100%; height: 56px; border-radius: 16px; background: var(--bg); border: 2px solid transparent; font-size: 18px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .vit .box { width: 26px; height: 26px; border-radius: 8px; border: 2px solid var(--muted); display: grid; place-items: center; font-size: 16px; color: transparent; }
+  .vit.on { background: var(--vit-soft); border-color: var(--vit); }
+  .vit.on .box { background: var(--vit); border-color: var(--vit); color: #fff; }
+  .vit-hint { font-size: 13px; color: var(--muted); margin-top: 6px; text-align: center; min-height: 18px; }
+  .vitday { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 10px; padding: 12px 14px; border-radius: 16px;
+    background: var(--card); box-shadow: var(--shadow); text-align: left; border: 2px solid transparent; }
+  .vitday .sun { font-size: 24px; }
+  .vitday .txt { flex: 1; }
+  .vitday .txt small { display: block; color: var(--muted); font-size: 13px; }
+  .vitday .mark { font-size: 20px; font-weight: 700; }
+  .vitday.done .mark { color: var(--ok); }
+  .vitday.todo { border-color: var(--vit); background: var(--vit-soft); }
+  .vitday.todo .mark { color: var(--vit); font-size: 15px; }
+  .row .vtag { font-size: 13px; color: var(--muted); font-weight: 600; margin-left: 6px; white-space: nowrap; }
+  .day-head .vd { white-space: nowrap; }
+  .day-head .vd.no { opacity: .55; }
 
   .timerow { display: flex; gap: 8px; align-items: center; }
   .timerow input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 8px 10px; height: 46px; border-radius: 12px;
@@ -153,6 +171,11 @@
       <div class="sub" id="diaperSub">&nbsp;</div>
     </button>
   </section>
+  <button class="vitday" id="vitDay" hidden>
+    <span class="sun">☀️</span>
+    <span class="txt"><b id="vitDayTitle">Vitamine D</b><small id="vitDaySub"></small></span>
+    <span class="mark" id="vitDayMark"></span>
+  </button>
 
   <section id="timeline"></section>
   <button class="more" id="moreBtn" hidden>Oudere dagen laden</button>
@@ -185,6 +208,10 @@
       <button type="button" class="chip" data-now="feedTs">Nu</button>
       <button type="button" class="chip" data-shift="feedTs">−15m</button>
     </div>
+  </div>
+  <div class="field">
+    <button type="button" class="vit" id="feedVit"><span class="box">✓</span>☀️ Vitamine D gegeven</button>
+    <div class="vit-hint" id="feedVitHint"></div>
   </div>
   <div class="field">
     <input class="note" id="feedNote" placeholder="Opmerking (optioneel)" maxlength="500">
@@ -284,6 +311,18 @@
     $("feedSub").textContent = f ? `${f.ts.slice(11)} · ${f.amount_ml} ml` : "nog niets";
     $("diaperAgo").textContent = d ? ago(d.ts) : "–";
     $("diaperSub").textContent = d ? `${d.ts.slice(11)} · ${diaperText(d)}${d.temp_c != null ? " · " + fmtTemp(d.temp_c) : ""}` : "nog niets";
+    const v = vitToday();
+    $("vitDay").hidden = false;
+    $("vitDay").className = "vitday " + (v ? "done" : "todo");
+    $("vitDayTitle").textContent = v ? "Vitamine D vandaag gegeven" : "Vitamine D nog niet gegeven";
+    $("vitDaySub").textContent = v ? `om ${v.ts.slice(11)}` : "vandaag · tik om te registreren";
+    $("vitDayMark").textContent = v ? "✓" : "+";
+  }
+  const todayKey = () => toInput(new Date()).slice(0, 10);
+  // Oudste vitamine-D-voeding van vandaag (lijst is aflopend gesorteerd)
+  function vitToday() {
+    const list = (state.data ? state.data.feeds : []).filter((f) => f.vitamin_d && f.ts.slice(0, 10) === todayKey());
+    return list.length ? list[list.length - 1] : null;
   }
 
   function dayLabel(key) {
@@ -320,13 +359,14 @@
         const ml = feeds.reduce((s, f) => s + f.amount_ml, 0);
         const wet = list.filter((i) => i.kind === "diaper" && i.wet).length;
         const dirty = list.filter((i) => i.kind === "diaper" && i.dirty).length;
+        const vit = feeds.some((f) => f.vitamin_d);
         html += `<div class="day"><div class="day-head"><h2>${dayLabel(key)}</h2>
-          <div class="tot"><b>${ml} ml</b> in ${feeds.length}× · 💧${wet} · 💩${dirty}</div></div><div class="list">`;
+          <div class="tot"><b>${ml} ml</b> in ${feeds.length}× · 💧${wet} · 💩${dirty} · <span class="vd ${vit ? "" : "no"}">☀️${vit ? "✓" : "✗"}</span></div></div><div class="list">`;
         for (const it of list) {
           const time = it.ts.slice(11);
           if (it.kind === "feed") {
             html += `<button class="row feed" data-kind="feed" data-id="${it.id}"><span class="time">${time}</span><span class="ico">🍼</span>
-              <span class="desc"><b>${it.amount_ml} ml</b>${it.note ? `<div class="rnote">${esc(it.note)}</div>` : ""}</span>
+              <span class="desc"><b>${it.amount_ml} ml</b>${it.vitamin_d ? `<span class="vtag">☀️ vit. D</span>` : ""}${it.note ? `<div class="rnote">${esc(it.note)}</div>` : ""}</span>
               <span class="gap">${gapById[it.id] || ""}</span></button>`;
           } else {
             const icons = (it.wet ? "💧" : "") + (it.dirty ? "💩" : "") || "🧷";
@@ -374,8 +414,12 @@
   $("feedMinus").onclick = () => setAmount(amount - 5);
   $("feedPlus").onclick = () => setAmount(amount + 5);
 
-  function openFeed(item) {
+  $("feedVit").onclick = () => $("feedVit").classList.toggle("on");
+  function openFeed(item, opts = {}) {
     state.edit = item ? { kind: "feed", id: item.id } : null;
+    $("feedVit").classList.toggle("on", item ? !!item.vitamin_d : !!opts.vitamin_d);
+    const v = vitToday();
+    $("feedVitHint").textContent = v && (!item || item.id !== v.id) ? `Vandaag al gegeven om ${v.ts.slice(11)}` : "";
     $("feedTitle").textContent = item ? "Voeding bewerken" : "Voeding";
     setAmount(item ? item.amount_ml : state.lastAmount);
     $("feedTs").value = item ? item.ts : toInput(new Date());
@@ -418,7 +462,7 @@
   async function save(kind) {
     const btn = $(kind + "Save"), err = $(kind + "Err");
     const payload = kind === "feed"
-      ? { ts: $("feedTs").value, amount_ml: amount, note: $("feedNote").value.trim() }
+      ? { ts: $("feedTs").value, amount_ml: amount, vitamin_d: $("feedVit").classList.contains("on"), note: $("feedNote").value.trim() }
       : { ts: $("diaperTs").value, wet: toggles.wet.classList.contains("on"), dirty: toggles.dirty.classList.contains("on"),
           temp_c: readTemp(), note: $("diaperNote").value.trim() };
     if (!payload.ts) { err.textContent = "Vul een tijdstip in"; return; }
@@ -459,6 +503,7 @@
 
   // ---------- Events ----------
   $("addFeed").onclick = () => openFeed(null);
+  $("vitDay").onclick = () => { const v = vitToday(); v ? openFeed(v) : openFeed(null, { vitamin_d: true }); };
   $("addDiaper").onclick = () => openDiaper(null);
   $("statFeed").onclick = () => state.data && state.data.last_feed && openFeed(state.data.last_feed);
   $("statDiaper").onclick = () => state.data && state.data.last_diaper && openDiaper(state.data.last_diaper);

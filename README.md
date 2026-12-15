@@ -2,7 +2,7 @@
 
 Eenvoudige web-app voor de telefoon om bij te houden:
 
-- **Voedingen**: hoeveel ml, met datum en tijd
+- **Voedingen**: hoeveel ml, of er vitamine D is gegeven, met datum en tijd
 - **Luiers**: plas (💧) en/of poep (💩), temperatuur (optioneel), met datum en tijd
 
 Gemaakt om met zo min mogelijk tikken te werken:
@@ -17,6 +17,7 @@ Gemaakt om met zo min mogelijk tikken te werken:
 Verder:
 - Datum en tijd staan standaard op **nu**, met snelknoppen *Nu* en *−15m* voor wat je achteraf invoert.
 - Bovenaan zie je **hoe lang geleden** de laatste voeding en luier was.
+- Een balk laat zien of **vitamine D** vandaag al is gegeven (geel = nog niet; tik erop om het bij een voeding te registreren). Per dag staat ☀️✓ of ☀️✗ in het overzicht.
 - Per dag zie je het totaal: ml, aantal voedingen, aantal plas- en poepluiers. Bij elke voeding staat de tijd sinds de vorige voeding.
 - Tik op een regel om hem te **bewerken of te verwijderen**. Na opslaan kun je met **Ongedaan maken** een vergissing terugdraaien.
 - **Export naar CSV** (opent in Excel/Numbers) via het menu `⋯`.
